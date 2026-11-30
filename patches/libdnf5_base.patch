@@ -1,5 +1,5 @@
 diff --git a/libdnf5/base/base.cpp b/libdnf5/base/base.cpp
-index abb1c53..1a2ebf1 100644
+index abe766c..dfb6e44 100644
 --- a/libdnf5/base/base.cpp
 +++ b/libdnf5/base/base.cpp
 @@ -51,6 +51,48 @@
@@ -51,3 +51,46 @@ index abb1c53..1a2ebf1 100644
  namespace libdnf5 {
  
  static std::atomic<Base *> locked_base{nullptr};
+diff --git a/libdnf5/base/vendor_change_manager.cpp b/libdnf5/base/vendor_change_manager.cpp
+index c932397..9014d57 100644
+--- a/libdnf5/base/vendor_change_manager.cpp
++++ b/libdnf5/base/vendor_change_manager.cpp
+@@ -13,6 +13,12 @@
+ #include "libdnf5/conf/const.hpp"
+ #include "libdnf5/utils/bgettext/bgettext-mark-domain.h"
+ #include "libdnf5/utils/fs/file.hpp"
++#ifdef __MVS__
++#include "libdnf5/common/exception.hpp"
++
++#include <fcntl.h>
++#include <unistd.h>
++#endif
+ 
+ namespace libdnf5::base {
+ 
+@@ -243,10 +249,24 @@ std::filesystem::path VendorChangeManager::Impl::save_policy_file(
+         }
+     }
+ 
+-    // Always use "wxb" mode to fail if file exists
++    // Always fail if the file exists
+     utils::fs::File file;
+     try {
++#ifdef __MVS__
++        // z/OS fopen() rejects the "x" mode flag (EINVAL), use open(O_EXCL) instead
++        int fd = ::open(file_path.c_str(), O_WRONLY | O_CREAT | O_EXCL, 0666);
++        if (fd == -1) {
++            throw FileSystemError(errno, file_path, M_("cannot open file"));
++        }
++        try {
++            file.open(fd, file_path, "wb");
++        } catch (...) {
++            ::close(fd);
++            throw;
++        }
++#else
+         file.open(file_path, "wxb");
++#endif
+     } catch (...) {
+         libdnf5::throw_with_nested(VendorChangeManagerError(
+             M_("{func}(): Cannot create file: {path}"),
