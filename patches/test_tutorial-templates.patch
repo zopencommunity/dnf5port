@@ -1,0 +1,35 @@
+diff --git a/test/tutorial-templates/test_tutorial_templates.cpp b/test/tutorial-templates/test_tutorial_templates.cpp
+index 80fde80..21fea06 100644
+--- a/test/tutorial-templates/test_tutorial_templates.cpp
++++ b/test/tutorial-templates/test_tutorial_templates.cpp
+@@ -19,6 +19,8 @@
+ #include <sys/wait.h>
+ #include <unistd.h>
+ 
++#include <cstdlib>
++#include <filesystem>
+ #include <string>
+ #include <vector>
+ 
+@@ -79,6 +81,21 @@ void TutorialTemplatesTest::dnf5() {
+         // Prepare environment with DNF5_PLUGIN_DIR
+         std::vector<std::string> env_storage;
+         env_storage.emplace_back(std::string("DNF5_PLUGINS_DIR=") + DNF5_PLUGIN_DIR);
++#ifdef __MVS__
++        // On z/OS the dnf5 plugin imports symbols from the dnf5 executable, which dlopen() resolves
++        // through LIBPATH. Provide the directory of the dnf5 binary plus the inherited LIBPATH.
++        {
++            std::string libpath = std::filesystem::path(DNF5_BINARY_PATH).parent_path().string();
++            if (const char * inherited = std::getenv("LIBPATH")) {
++                libpath += std::string(":") + inherited;
++            }
++            env_storage.emplace_back("LIBPATH=" + libpath);
++        }
++        // rpm needs RPM_CONFIGDIR to find its rpmrc, the cleared environment would otherwise lose it.
++        if (const char * rpm_configdir = std::getenv("RPM_CONFIGDIR")) {
++            env_storage.emplace_back(std::string("RPM_CONFIGDIR=") + rpm_configdir);
++        }
++#endif
+         // Build pointer array
+         std::vector<char *> env_ptrs;
+         for (auto & env_str : env_storage) {
