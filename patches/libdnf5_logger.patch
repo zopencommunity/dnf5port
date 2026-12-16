@@ -1,87 +1,27 @@
-diff --git a/libdnf5/logger/logger.cpp b/libdnf5/logger/logger.cpp
-index 3724f34..5b4939a 100644
---- a/libdnf5/logger/logger.cpp
-+++ b/libdnf5/logger/logger.cpp
-@@ -22,7 +22,6 @@
- #include <fmt/chrono.h>
- 
- #include <array>
--
- namespace libdnf5 {
- 
- namespace {
-@@ -45,6 +44,29 @@ void Logger::log_line(Level level, const std::string & message) noexcept {
-     write(std::chrono::system_clock::now(), getpid(), level, message);
- }
- 
-+static inline std::string get_tz_offset(const std::time_t &t) {
-+    struct tm local_tm;
-+    localtime_r(&t, &local_tm);
-+
-+    struct tm utc_tm;
-+    gmtime_r(&t, &utc_tm);
-+
-+    time_t local_sec = mktime(&local_tm);
-+    time_t utc_sec = mktime(&utc_tm);
-+    long offset = static_cast<long>(difftime(local_sec, utc_sec));
-+
-+    // Compute sign, hours, and minutes
-+    char tzbuf[16];
-+    char sign = (offset >= 0) ? '+' : '-';
-+    offset = std::labs(offset);
-+    int hours = offset / 3600;
-+    int mins = (offset % 3600) / 60;
-+
-+    std::snprintf(tzbuf, sizeof(tzbuf), "%c%02d%02d", sign, hours, mins);
-+
-+    return std::string(tzbuf);
-+}
-+
- 
- StringLogger::StringLogger() = default;
- 
-@@ -56,9 +78,13 @@ void StringLogger::write(
-     Level level,
-     const std::string & message) noexcept {
-     try {
-+        auto t = std::chrono::system_clock::to_time_t(time);
-+        char buf[64];
-+        std::strftime(buf, sizeof(buf), "%Y-%m-%dT%H:%M:%S", std::localtime(&t));
-+        std::string timestr = std::string(buf) + get_tz_offset(t);
-         write(fmt::format(
--                  "{:%FT%T%z} [{}] {} {}\n",
--                  std::chrono::time_point_cast<std::chrono::seconds>(time),
-+                  "{} [{}] {} {}\n",
-+                  timestr,
-                   pid,
-                   level_to_cstr(level),
-                   message)
 diff --git a/libdnf5/logger/rotating_file_logger.cpp b/libdnf5/logger/rotating_file_logger.cpp
-index bfd5b76..b2b574f 100644
+index bfd5b76a..e167ddcf 100644
 --- a/libdnf5/logger/rotating_file_logger.cpp
 +++ b/libdnf5/logger/rotating_file_logger.cpp
-@@ -189,6 +189,16 @@ void RotatingFileLogger::Impl::write(const char * line) noexcept {
+@@ -189,12 +189,16 @@ void RotatingFileLogger::Impl::write(const char * line) noexcept {
  
                              // Rotate the last file by atomically swapping it with
                              // the prepared file.
+-                            if (!renameat2(
+-                                    AT_FDCWD,
+-                                    base_file_path.string().c_str(),
+-                                    AT_FDCWD,
+-                                    new_name.c_str(),
+-                                    RENAME_EXCHANGE)) {
 +#ifdef __MVS__
-+                            // z/OS doesn't support RENAME_EXCHANGE, use regular rename
-+                            if (::rename(base_file_path.string().c_str(), new_name.c_str()) == 0) {
-+                                ::close(log_file_fd);
-+                                log_file_fd = ::open(base_file_path.string().c_str(), LOG_FILE_OPEN_FLAGS, LOG_FILE_OPEN_MODE);
-+                            }
-+                            if (new_fd != -1) {
-+                                ::close(new_fd);
-+                            }
++ if (::rename(base_file_path.string().c_str(), new_name.c_str()) == 0) {
 +#else
-                             if (!renameat2(
-                                     AT_FDCWD,
-                                     base_file_path.string().c_str(),
-@@ -200,6 +210,7 @@ void RotatingFileLogger::Impl::write(const char * line) noexcept {
-                             } else {
-                                 ::close(new_fd);
-                             }
++ if (!renameat2(
++ AT_FDCWD,
++ base_file_path.string().c_str(),
++ AT_FDCWD,
++ new_name.c_str(),
++ RENAME_EXCHANGE)) {
 +#endif
-                         }
-                     } catch (...) {
-                     }
+                                 ::close(log_file_fd);
+                                 log_file_fd = new_fd;
+                             } else {

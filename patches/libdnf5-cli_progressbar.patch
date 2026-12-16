@@ -1,5 +1,5 @@
 diff --git a/libdnf5-cli/progressbar/progress_bar.cpp b/libdnf5-cli/progressbar/progress_bar.cpp
-index 01d78b0..4fc80c5 100644
+index 01d78b00..4fc80c5e 100644
 --- a/libdnf5-cli/progressbar/progress_bar.cpp
 +++ b/libdnf5-cli/progressbar/progress_bar.cpp
 @@ -114,7 +114,8 @@ const ProgressBar::Impl::MessageMetrics & ProgressBar::Impl::get_message_metrics

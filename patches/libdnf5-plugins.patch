@@ -1,12 +1,19 @@
 diff --git a/libdnf5-plugins/CMakeLists.txt b/libdnf5-plugins/CMakeLists.txt
-index 5ab02b6..01fe264 100644
+index b2976bc4..e7a42f67 100644
 --- a/libdnf5-plugins/CMakeLists.txt
 +++ b/libdnf5-plugins/CMakeLists.txt
-@@ -1,5 +1,5 @@
+@@ -1,10 +1,10 @@
+ if(ENABLE_HTML_ONLY)
+     return()
+ endif()
+-
 -set(CMAKE_CXX_VISIBILITY_PRESET hidden)
 -set(CMAKE_C_VISIBILITY_PRESET hidden)
+-
++ 
 +#set(CMAKE_CXX_VISIBILITY_PRESET hidden)
 +#set(CMAKE_C_VISIBILITY_PRESET hidden)
- 
++ 
  add_subdirectory("actions")
  add_subdirectory("appstream")
+ add_subdirectory("expired-pgp-keys")

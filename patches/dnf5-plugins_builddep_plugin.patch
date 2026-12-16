@@ -1,5 +1,5 @@
 diff --git a/dnf5-plugins/builddep_plugin/CMakeLists.txt b/dnf5-plugins/builddep_plugin/CMakeLists.txt
-index b8640e1..143e668 100644
+index b8640e1b..143e6688 100644
 --- a/dnf5-plugins/builddep_plugin/CMakeLists.txt
 +++ b/dnf5-plugins/builddep_plugin/CMakeLists.txt
 @@ -7,7 +7,7 @@ add_library(builddep_cmd_plugin MODULE builddep.cpp builddep_cmd_plugin.cpp)

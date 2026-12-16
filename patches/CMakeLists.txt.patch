@@ -1,13 +1,19 @@
 diff --git a/CMakeLists.txt b/CMakeLists.txt
-index 69f9796..a294605 100644
+index 0a28ebc5..ea4158b1 100644
 --- a/CMakeLists.txt
 +++ b/CMakeLists.txt
-@@ -84,7 +84,7 @@ set(CMAKE_VISIBILITY_INLINES_HIDDEN ON)
- add_compile_options("-fmacro-prefix-map=${PROJECT_SOURCE_DIR}/=")
+@@ -98,7 +98,14 @@ add_compile_options(-Werror=unused-result -Wodr)
+ # not sure about the conversion warnings being errors; review later
+ add_compile_options(-Wconversion)
  
- # warnings
--add_compile_options(-Wall -Wextra -Werror)
-+add_compile_options(-Wall -Wextra)
- add_compile_options(-Wcast-align -Wformat-nonliteral -Wmissing-format-attribute -Wredundant-decls -Wsign-compare -Wsign-conversion -Wtype-limits -Wuninitialized -Wwrite-strings)
- add_compile_options(-Werror=unused-result -Wodr)
- 
++if(__MVS__)
++ add_compile_options(-Wno-sign-conversion)
++ add_compile_options(-Wno-shorten-64-to-32)
++ add_compile_options(-Wno-unused-parameter)
++endif()
++
+ # linker options
++
+ if(NOT CMAKE_CXX_COMPILER_ID MATCHES "Clang")
+     # clang doesn't support this option
+     add_compile_options(-Wl,--as-needed)

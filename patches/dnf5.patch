@@ -1,8 +1,8 @@
 diff --git a/dnf5/context.cpp b/dnf5/context.cpp
-index 7e0a568..42a104c 100644
+index 63234676..cb9c91fb 100644
 --- a/dnf5/context.cpp
 +++ b/dnf5/context.cpp
-@@ -57,6 +57,8 @@
+@@ -58,6 +58,8 @@
  #include <tuple>
  #include <utility>
  
@@ -11,7 +11,7 @@ index 7e0a568..42a104c 100644
  namespace fs = std::filesystem;
  
  namespace dnf5 {
-@@ -441,8 +443,8 @@ void Context::Impl::download_and_run(libdnf5::base::Transaction & transaction) {
+@@ -504,8 +506,8 @@ void Context::Impl::download_and_run(libdnf5::base::Transaction & transaction) {
                  _("Location \"{}\" already contains a stored transaction, it will be overwritten."),
                  transaction_store_path.string()));
              if (libdnf5::cli::utils::userconfirm::userconfirm(config)) {
@@ -22,88 +22,3 @@ index 7e0a568..42a104c 100644
              } else {
                  throw libdnf5::cli::AbortedByUserError();
              }
-diff --git a/dnf5/main.cpp b/dnf5/main.cpp
-index f87d583..4c302d7 100644
---- a/dnf5/main.cpp
-+++ b/dnf5/main.cpp
-@@ -193,26 +193,6 @@ void RootCommand::set_argument_parser() {
-     auto refresh = parser.add_new_named_arg("refresh");
-     refresh->set_long_name("refresh");
-     refresh->set_description(_("Force refreshing metadata before running the command."));
--    refresh->set_parse_hook_func([&ctx](
--                                     [[maybe_unused]] ArgumentParser::NamedArg * arg,
--                                     [[maybe_unused]] const char * option,
--                                     [[maybe_unused]] const char * value) {
--        std::filesystem::path cachedir{ctx.get_base().get_config().get_cachedir_option().get_value()};
--        std::error_code ec;
--        for (const auto & dir_entry : std::filesystem::directory_iterator(cachedir, ec)) {
--            if (!dir_entry.is_directory()) {
--                continue;
--            }
--            libdnf5::repo::RepoCache cache(ctx.get_base().get_weak_ptr(), dir_entry.path());
--            try {
--                cache.write_attribute(libdnf5::repo::RepoCache::ATTRIBUTE_EXPIRED);
--            } catch (const std::exception & ex) {
--                ctx.print_error(libdnf5::utils::sformat(
--                    _("Failed to expire repository cache in path \"{0}\": {1}"), dir_entry.path().native(), ex.what()));
--            }
--        }
--        return true;
--    });
-     global_options_group->register_argument(refresh);
- 
-     refresh->add_conflict_argument(*cacheonly);
-@@ -1295,6 +1275,24 @@ static bool user_has_privileges(dnf5::Context & context) {
-     return true;
- }
- 
-+static void expire_repo_cache(dnf5::Context & context) {
-+    auto & base = context.get_base();
-+    std::filesystem::path cachedir{base.get_config().get_cachedir_option().get_value()};
-+    std::error_code ec;
-+    for (const auto & dir_entry : std::filesystem::directory_iterator(cachedir, ec)) {
-+        if (!dir_entry.is_directory()) {
-+            continue;
-+        }
-+        libdnf5::repo::RepoCache cache(base.get_weak_ptr(), dir_entry.path());
-+        try {
-+            cache.write_attribute(libdnf5::repo::RepoCache::ATTRIBUTE_EXPIRED);
-+        } catch (const std::exception & ex) {
-+            context.print_error(libdnf5::utils::sformat(
-+                _("Failed to expire repository cache in path \"{0}\": {1}"), dir_entry.path().native(), ex.what()));
-+        }
-+    }
-+}
-+
- int main(int argc, char * argv[]) try {
-     dnf5::install_signal_handlers();
-     dnf5::set_locale();
-@@ -1496,6 +1494,10 @@ int main(int argc, char * argv[]) try {
- 
-             base.setup();
- 
-+	    if (context.get_argument_parser().get_named_arg("refresh", false).get_parse_count() > 0) {
-+                expire_repo_cache(context);
-+            }
-+
-             auto & coloring = base.get_config().get_color_option().get_value();
-             if (coloring == "always") {
-                 libdnf5::cli::tty::coloring_enable(libdnf5::cli::tty::ColoringEnabled::ALWAYS);
-@@ -1603,10 +1605,17 @@ int main(int argc, char * argv[]) try {
-                         }
-                         is_bootc_system = libdnf5::utils::bootc::is_bootc_system();
-                         if (!*is_bootc_system) {
-+#if !defined(__MVS__)
-                             throw libdnf5::cli::ReadOnlySystemError(
-                                 M_("Error: /usr is configured to be read-only. You may be running an image-based or "
-                                    "immutable operating system. For more information, refer to your "
-                                    "distribution's documentation."));
-+#else
-+                            // On non-Linux platforms (e.g. z/OS), read-only /usr is a normal
-+                            // filesystem configuration and not indicative of an immutable OS.
-+                            // Let the transaction proceed; RPM will report errors if it
-+                            // cannot write to specific paths.
-+#endif
-                         }
-                     }
-                 }

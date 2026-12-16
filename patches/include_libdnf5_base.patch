@@ -1,5 +1,5 @@
 diff --git a/include/libdnf5/base/base.hpp b/include/libdnf5/base/base.hpp
-index b0084f3..756d789 100644
+index 9f6a5dcc..759cc080 100644
 --- a/include/libdnf5/base/base.hpp
 +++ b/include/libdnf5/base/base.hpp
 @@ -40,6 +40,10 @@

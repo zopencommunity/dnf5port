@@ -1,5 +1,5 @@
 diff --git a/libdnf5-cli/output/transactioninfo.cpp b/libdnf5-cli/output/transactioninfo.cpp
-index 2590368..62e3ca4 100644
+index 2590368d..62e3ca40 100644
 --- a/libdnf5-cli/output/transactioninfo.cpp
 +++ b/libdnf5-cli/output/transactioninfo.cpp
 @@ -44,6 +44,7 @@ std::string generate_user_info_str(uint32_t user_id) {

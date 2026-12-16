@@ -1,5 +1,5 @@
 diff --git a/dnf5-plugins/config-manager_plugin/CMakeLists.txt b/dnf5-plugins/config-manager_plugin/CMakeLists.txt
-index da04603..c523b94 100644
+index da04603c..c523b943 100644
 --- a/dnf5-plugins/config-manager_plugin/CMakeLists.txt
 +++ b/dnf5-plugins/config-manager_plugin/CMakeLists.txt
 @@ -8,8 +8,10 @@ add_library(config-manager_cmd_plugin MODULE ${CONFIG_MANAGER_SOURCES})
